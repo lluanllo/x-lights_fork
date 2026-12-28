@@ -1671,6 +1671,144 @@ void DirectTheStage(GenerationRun& run, GenerationStage S) {
     }
 }
 
+// The house plays phrases of finished shows; of what was choreographed only what belongs to
+// this song stays: its faces, its words, its pictures and videos.
+bool PlayPhrases(GenerationRun& run, GenerationStage S) {
+    const GenerationRequest& r = run.request;
+    std::string text;
+    std::string error;
+    if (!ReadText(r.phrasesPath, text) || !FromJson(text, run.phrases, error)) {
+        return Fail(run, S, "phrases-invalid", r.phrasesPath + (error.empty() ? std::string() : ": " + error));
+    }
+    const std::string here = LayoutFingerprint(*run.context);
+    if (run.phrases.layoutFingerprint != here) {
+        return Fail(run, S, "phrases-of-another-layout", fmt::format("{} was read on layout {}, this one is {}", r.phrasesPath, run.phrases.layoutFingerprint, here));
+    }
+    const auto ofThisSong = [](const ChoreographyEvent& e) {
+        return e.intent == "face-sing" || e.intent == "lyric-text" || e.intent == "media" || e.effect == "Faces" || e.effect == "Text" || e.effect == "Pictures" || e.effect == "Video";
+    };
+    std::erase_if(run.choreography.events, [&](const ChoreographyEvent& e) { return !ofThisSong(e) && e.state == DecisionState::Automatic; });
+    PhraseOptions o;
+    o.seed = run.plan.seed;
+    o.frameMS = r.frameMS;
+    o.mood = r.showMood;
+    if (r.variety.has_value()) {
+        o.variety = std::clamp(*r.variety, 0.0, 1.0);
+    }
+    std::istringstream ids(r.phraseShows);
+    for (std::string id; std::getline(ids, id, ',');) {
+        if (!id.empty()) {
+            id[0] == '-' ? o.without.insert(id.substr(1)) : o.only.insert(id);
+        }
+    }
+    std::vector<PhraseReserve> reserved;
+    for (const ChoreographyEvent& e : run.choreography.events) {
+        if (e.effect == "Faces" || e.effect == "Text") { // a picture goes over what the screen does
+            reserved.push_back({ e.target.substr(0, e.target.find('/')), e.startMS, e.endMS });
+        }
+    }
+    run.phraseShow = ComposeFromPhrases(run.phrases, run.plan, run.analysis, reserved, o);
+    for (const std::string& n : run.phraseShow.notes) {
+        Note(run, S, "phrases", n);
+    }
+    if (run.phraseShow.effects.empty()) {
+        return Fail(run, S, "phrases-empty", "no phrase of the library could be played");
+    }
+    Note(run, S, "phrases", fmt::format("{} effects from {} phrases of finished shows; {:.0f}% of the rows drawn as in their show", run.phraseShow.effects.size(), run.phraseShow.choices.size(), run.phraseShow.rowOrderKept * 100));
+    return true;
+}
+
+// The phrases under what belongs to this song. A figure that sings or shows words is masked
+// below them so that nothing of the house shines through; a picture goes over what its screen does.
+void PutPhrasesUnder(GenerationRun& run) {
+    std::vector<EffectSpec> effects = run.phraseShow.effects;
+    const auto track = [&](const char* id) {
+        const auto it = run.trackNames.find(id);
+        return it == run.trackNames.end() ? std::string() : it->second;
+    };
+    for (EffectSpec& e : effects) {
+        for (auto& [key, value] : e.settings) {
+            if (value == PHRASE_TRACK_BEATS) {
+                value = track("composer.beats");
+            } else if (value == PHRASE_TRACK_ONSETS) {
+                value = track("composer.onsets");
+            }
+        }
+    }
+    std::set<std::string> own;
+    std::map<std::string, int> deepest;
+    for (const EffectSpec& e : run.spec.effects) {
+        own.insert(e.target);
+        deepest[e.target] = std::max(deepest[e.target], e.layer);
+    }
+    // A figure's own effects under the picture on it, not beside it.
+    for (EffectSpec& e : effects) {
+        if (const auto it = deepest.find(e.target); it != deepest.end() && e.subModel.empty()) {
+            e.layer += it->second + 1;
+        }
+    }
+    std::map<std::string, std::vector<std::pair<int, int>>> spans;
+    for (const EffectSpec& e : run.spec.effects) {
+        if (e.effect == "Faces" || e.effect == "Text") {
+            spans[e.target].push_back({ e.startMS, e.endMS });
+        }
+    }
+    std::vector<EffectSpec> masks;
+    for (auto& [target, list] : spans) {
+        std::sort(list.begin(), list.end());
+        std::vector<std::pair<int, int>> merged;
+        for (const auto& [a, b] : list) {
+            if (!merged.empty() && a <= merged.back().second) {
+                merged.back().second = std::max(merged.back().second, b);
+            } else {
+                merged.push_back({ a, b });
+            }
+        }
+        for (const auto& [a, b] : merged) {
+            EffectSpec m;
+            m.target = target;
+            m.effect = "On";
+            m.layer = deepest[target] + 1;
+            m.settings = { { "T_CHOICE_LayerMethod", "1 is Mask" } };
+            m.palette = "C_BUTTON_Palette1=#FFFFFF,C_CHECKBOX_Palette1=1";
+            m.startMS = a;
+            m.endMS = b;
+            masks.push_back(std::move(m));
+        }
+    }
+    // Rows with something of this song are drawn last, over every group that holds them.
+    std::vector<EffectSpec> all;
+    for (EffectSpec& e : effects) {
+        if (!own.contains(e.target)) {
+            all.push_back(std::move(e));
+        }
+    }
+    // Groups before figures, so that none covers a face or a picture of a figure it holds.
+    std::vector<std::string> last(own.begin(), own.end());
+    std::stable_partition(last.begin(), last.end(), [&](const std::string& target) {
+        const TargetInfo* t = run.capabilities.Find(target);
+        return t != nullptr && t->type == TargetType::Group;
+    });
+    for (const std::string& target : last) {
+        for (EffectSpec& e : effects) {
+            if (e.target == target) {
+                all.push_back(std::move(e));
+            }
+        }
+        for (const EffectSpec& e : run.spec.effects) {
+            if (e.target == target) {
+                all.push_back(e);
+            }
+        }
+        for (EffectSpec& e : masks) {
+            if (e.target == target) {
+                all.push_back(std::move(e));
+            }
+        }
+    }
+    run.spec.effects = std::move(all);
+}
+
 bool ChoreographShow(GenerationRun& run) {
     return RunStage(run, GenerationStage::Choreography, [&]() {
         const GenerationStage S = GenerationStage::Choreography;
@@ -1818,6 +1956,9 @@ bool ChoreographShow(GenerationRun& run) {
         if (run.choreographyValidation.ErrorCount() > 0) {
             return Fail(run, S, "choreography-invalid", fmt::format("{} errors", run.choreographyValidation.ErrorCount()));
         }
+        if (!run.request.phrasesPath.empty()) {
+            return PlayPhrases(run, S);
+        }
         DirectTheStage(run, S);
         return true;
     });
@@ -1919,6 +2060,9 @@ bool BuildSequence(GenerationRun& run) {
             }
         }
         run.spec = ToSequenceSpec(run.choreography, tracks);
+        if (!run.phraseShow.effects.empty()) {
+            PutPhrasesUnder(run);
+        }
         if (run.staged) {
             if (const int moved = PutGroupsUnderStage(run.spec, run.choreography, run.capabilities); moved > 0) {
                 Note(run, S, "stage-rows", fmt::format("{} groups drawn before the figures with gestures or masks they hold", moved));
@@ -1939,6 +2083,7 @@ bool BuildSequence(GenerationRun& run) {
                 int dropped = 0;
                 EffectManager& manager = earlier.GetEffectManager();
                 for (EffectSpec& e : previous.effects) {
+                    e.authored = !run.request.phrasesPath.empty(); // some of it came from finished shows
                     const RenderableEffect* renderable = manager.GetEffect(e.effect);
                     std::erase_if(e.settings, [&](const std::pair<std::string, std::string>& kv) {
                         const size_t end = kv.first.rfind("E_", 0) == 0 ? kv.first.find('_', 2) : std::string::npos;
@@ -2100,12 +2245,14 @@ bool WriteAndPublish(GenerationRun& run) {
                     // As on the desktop, the file only carries the controllers' channels.
                     run.findings.push_back(fmt::format("info fseq-channels: the file has {} channels and the layout {}; models without a controller are outside the file", run.render.channels, run.render.layoutChannels));
                 }
+                const bool byPhrases = !run.phraseShow.effects.empty();
                 for (const TargetCoverage& t : run.coverage) {
-                    if (t.plannedSegments > 0 && t.events == 0) {
+                    if (!byPhrases && t.plannedSegments > 0 && t.events == 0) {
                         run.findings.push_back(fmt::format("warning planned-not-lit: {} takes part in {} segments and has no effect ({})", t.target, t.plannedSegments, t.note.empty() ? "no reason given" : t.note));
                     }
                     if (t.written > 0 && t.effectsLit < t.written) {
-                        run.findings.push_back(fmt::format("error effect-without-light: {} has {} effects and {} lit", t.target, t.written, t.effectsLit));
+                        // A finished show has effects that others hide; what is this song's own is checked one by one.
+                        run.findings.push_back(fmt::format("{} effect-without-light: {} has {} effects and {} lit", byPhrases ? "info" : "error", t.target, t.written, t.effectsLit));
                     }
                 }
                 if (run.renderValidation.ErrorCount() > 0 || FindingErrors(run.findings) > 0) {
@@ -2340,6 +2487,9 @@ void WriteDiagnostics(GenerationRun& run) {
         validation += "checks\t" + f + "\n";
     }
     ok &= WriteText(report / "validation.tsv", validation);
+    if (!run.phraseShow.choices.empty()) {
+        ok &= WriteText(report / "phrases.txt", PhraseReport(run.phrases, run.phraseShow));
+    }
     ok &= WriteText(report / "summary.json", SummaryJson(run));
     ok &= WriteText(report / "generation-report.txt", GenerationReport(run));
     if (!ok) {

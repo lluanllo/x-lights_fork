@@ -4,6 +4,7 @@
 #include "composer/MusicAssist.h"
 #include "composer/VisualDirection.h"
 #include "composer/RecipeLibrary.h"
+#include "composer/ShowPhrases.h"
 #include "composer/SongVisualPlan.h"
 #include "composer/ComposerTypes.h"
 #include "composer/CompositionPlan.h"
@@ -95,6 +96,11 @@ struct GenerationRequest {
     // The artistic director (needs a profile whose ensemble is on). Recipes come from
     // `recipesPath`, or <showDir>/ShowComposer/recipes.json when it exists.
     std::string recipesPath;
+    // Phrases of finished shows (ShowPhrases.h): with a library, the house plays them and the
+    // Composer adds what belongs to this song: its faces, its words, its pictures.
+    std::string phrasesPath;
+    std::string showMood;    // empty or "auto", "calm", "lively", "harmonic"
+    std::string phraseShows; // "d01,d05" only those, "-d03" all but that one; empty: all
     std::optional<bool> useRecipes;           // default: on, or the previous show's
     std::optional<bool> colorEngine;          // default: on, or the previous show's
     std::optional<double> christmasInfluence; // 0-1; default 0.5, or the previous show's
@@ -253,6 +259,8 @@ struct GenerationRun {
     MediaSession mediaSession;
     MediaAnalysisSummary mediaAnalysis;
     Choreography choreography;
+    PhraseLibrary phrases;
+    PhraseShow phraseShow;
     ValidationReport planValidation;
     ValidationReport choreographyValidation;
 

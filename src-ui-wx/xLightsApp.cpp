@@ -85,6 +85,7 @@ void SetHeadlessNoDock(); // ExternalHooksMacOSUI.mm — demote to background (n
 #include "composer/LyricTest.h"
 #include "composer/RecipeLibrary.h"
 #include "composer/RecipeTest.h"
+#include "composer/ShowPhrases.h"
 #include "composer/UnderstandingTest.h"
 #include "composer/StageTest.h"
 #include "composer/ColorTest.h"
@@ -1162,7 +1163,7 @@ bool xLightsApp::OnInit()
     bool headlessArg = false;
     for (int i = 1; i < argc; ++i) {
         const wxString a(argv[i]);
-        if (a == "--headless" || a == "-hl" || a == "--composer-writer-test" || a == "--composer-validate" || a == "--composer-validator-test" || a == "--composer-analyze-song" || a == "--composer-analyzer-test" || a == "--composer-analyzer-bench" || a == "--composer-lyrics-test" || a == "--composer-assist-test" || a == "--composer-media-test" || a == "--composer-visual-test" || a == "--composer-media-eval" || a == "--composer-learning-test" || a == "--composer-review" || a == "--composer-faces-test" || a == "--composer-model-capabilities" || a == "--composer-plan-test" || a == "--composer-choreography-test" || a == "--composer-generate" || a == "--composer-pipeline-test" || a == "--composer-snapshots" || a == "--composer-reference-study" || a == "--composer-reference-profile" || a == "--composer-assist" || a == "--composer-recipe-extract" || a == "--composer-recipe-test" || a == "--composer-understanding-test" || a == "--composer-understand" || a == "--composer-figures" || a == "--composer-stage-test" || a == "--composer-stage-measure" || a == "--composer-color-test" || a == "--composer-color-measure" || a == "--composer-compare" || a == "--composer-production" || a == "--composer-final-render" || a == "--composer-group-fidelity") {
+        if (a == "--headless" || a == "-hl" || a == "--composer-writer-test" || a == "--composer-validate" || a == "--composer-validator-test" || a == "--composer-analyze-song" || a == "--composer-analyzer-test" || a == "--composer-analyzer-bench" || a == "--composer-lyrics-test" || a == "--composer-assist-test" || a == "--composer-media-test" || a == "--composer-visual-test" || a == "--composer-media-eval" || a == "--composer-learning-test" || a == "--composer-review" || a == "--composer-faces-test" || a == "--composer-model-capabilities" || a == "--composer-plan-test" || a == "--composer-choreography-test" || a == "--composer-generate" || a == "--composer-pipeline-test" || a == "--composer-snapshots" || a == "--composer-reference-study" || a == "--composer-reference-profile" || a == "--composer-assist" || a == "--composer-recipe-extract" || a == "--composer-phrases-extract" || a == "--composer-phrases-test" || a == "--composer-recipe-test" || a == "--composer-understanding-test" || a == "--composer-understand" || a == "--composer-figures" || a == "--composer-stage-test" || a == "--composer-stage-measure" || a == "--composer-color-test" || a == "--composer-color-measure" || a == "--composer-compare" || a == "--composer-production" || a == "--composer-final-render" || a == "--composer-group-fidelity") {
             headlessArg = true;
             break;
         }
@@ -1334,6 +1335,12 @@ bool xLightsApp::OnInit()
         { wxCMD_LINE_OPTION, "", "media-variant", "with --composer-generate: another visual montage from the same files (a number)" },
         { wxCMD_LINE_SWITCH, "", "no-learning", "with --composer-generate: ignore the show maker's preferences (ShowComposer/preferences.json)" },
         { wxCMD_LINE_OPTION, "", "recipes", "with --composer-generate: a recipes.json instead of <show>/ShowComposer/recipes.json" },
+        { wxCMD_LINE_OPTION, "", "phrases", "with --composer-generate: a phrases.json written by --composer-phrases-extract on this same layout; the house plays phrases of those finished shows on the song's beats, under its faces, words and pictures" },
+        { wxCMD_LINE_OPTION, "", "show-mood", "with --composer-generate --phrases: auto (the song decides), calm, lively or harmonic" },
+        { wxCMD_LINE_OPTION, "", "phrase-shows", "with --composer-generate --phrases: ids separated by ',' to use only those shows; -<id> leaves one out" },
+        { wxCMD_LINE_SWITCH, "", "composer-phrases-extract", "internal tool: read the finished shows listed in --shows (a JSON list of id, sequence and audio) on their show (-s, a copy with all controllers inactive) into the phrase library --out, and exit" },
+        { wxCMD_LINE_OPTION, "", "shows", "with --composer-phrases-extract: the list of finished shows" },
+        { wxCMD_LINE_SWITCH, "", "composer-phrases-test", "internal test: reading shows into phrases and playing them on another song (nothing is written), and exit" },
         { wxCMD_LINE_SWITCH, "", "no-recipes", "with --composer-generate: no recipes, only the templates" },
         { wxCMD_LINE_OPTION, "", "color-director", "with --composer-generate: on or off, whether the colours are directed by scene and figure (default: on, or the previous show's)" },
         { wxCMD_LINE_OPTION, "", "color-style", "with --composer-generate: 0 contained (one hue and its lights) to 1 expressive (more hues when the music earns them)" },
@@ -2298,6 +2305,7 @@ bool xLightsApp::OnInit()
             { "cancel-file", &command.cancelFile }, { "themes", &command.themesPath }, { "character", &command.characterPath }, { "transcript", &command.transcriptPath },
             { "media-folders", &command.mediaFolders }, { "media-share", &command.mediaShare }, { "vision-model", &command.visionModel }, { "media-variant", &command.mediaVariant },
             { "lyrics-mode", &command.lyricsMode }, { "screens", &command.screens }, { "screens-for", &command.screensFor }, { "recipes", &command.recipesPath },
+            { "phrases", &command.phrasesPath }, { "show-mood", &command.showMood }, { "phrase-shows", &command.phraseShows },
             { "christmas", &command.christmas }, { "variety", &command.variety }, { "brief", &command.briefPath },
         };
         for (const auto& [name, target] : options) {
@@ -2411,6 +2419,30 @@ bool xLightsApp::OnInit()
         WxServiceSettingsStore keys;
         std::unique_ptr<composer::IHttpClient> client = composer::MakeCurlHttpClient();
         std::exit(composer::RunAssistCommand(options, *client, &keys));
+    }
+
+    if (parser.Found("composer-phrases-test")) {
+        std::exit(composer::RunPhraseTest(""));
+    }
+
+    if (parser.Found("composer-phrases-extract")) {
+        composer::PhraseExtractOptions options;
+        wxString value;
+        options.showDir = showDir.ToStdString(wxConvUTF8);
+        if (parser.Found("shows", &value)) {
+            options.showsPath = value.ToStdString(wxConvUTF8);
+        }
+        if (parser.Found("out", &value)) {
+            options.outPath = value.ToStdString(wxConvUTF8);
+        }
+        if (options.showDir.empty() || options.showsPath.empty() || options.outPath.empty()) {
+            spdlog::error("--composer-phrases-extract requires -s <show copy>, --shows <list.json> and --out <phrases.json>");
+            std::exit(2);
+        }
+        wxInitAllImageHandlers();
+        wxFontMapperBase::Set(new HeadlessNonInteractiveFontMapper());
+        RegisterPlatformTextDrawingContext();
+        std::exit(composer::RunPhraseExtraction(options));
     }
 
     if (parser.Found("composer-recipe-extract")) {

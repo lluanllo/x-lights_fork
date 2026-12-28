@@ -44,6 +44,9 @@ struct GenerateCommandOptions {
     std::string screensFor;    // "installation" (default) or "preview"
     std::string screens;       // "Name=role;Name=role", roles as in screens.json
     std::string recipesPath;   // a recipes.json; empty: the show's, when it has one
+    std::string phrasesPath;   // a phrases.json: the show is made of phrases of finished shows
+    std::string showMood;      // auto, calm, lively or harmonic
+    std::string phraseShows;   // ids separated by ',': only those; "-id" leaves one out
     bool noRecipes = false;
     bool noColorEngine = false;
     std::string christmas;     // 0-100: how far the colours go towards the Christmas ones

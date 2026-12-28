@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git status *)", "Bash(git diff *)", "Bash(git log *)", "Bash(git show *)", "Bash(git grep *)",
+      "Bash(graphify query *)", "Bash(graphify explain *)", "Bash(graphify path *)",
+      "Bash(python .claude/skills/baterias-composer/scripts/*)", "Bash(python .claude/skills/publicar-en-fork/scripts/escanear.py)",
+      "PowerShell(git status *)", "PowerShell(git diff *)", "PowerShell(git log *)"
+    ],
+    "ask": ["Bash(git push *)", "PowerShell(git push *)"],
+    "deny": [
+      "Bash(git push origin *)", "PowerShell(git push origin *)",
+      "Read(//**/.env)", "Read(//**/.env.*)", "Read(//**/credentials.json)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell|Write|Edit|NotebookEdit",
+        "hooks": [{"type": "command", "command": "python -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/guardia.py\"", "timeout": 20}]
+      }
+    ]
+  }
+}

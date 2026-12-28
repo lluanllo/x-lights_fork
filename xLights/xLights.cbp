@@ -666,6 +666,10 @@
 		<Unit filename="../src-core/composer/ReferenceStudy.h" />
 		<Unit filename="../src-core/composer/RecipeLibrary.cpp" />
 		<Unit filename="../src-core/composer/RecipeLibrary.h" />
+		<Unit filename="../src-core/composer/ShowPhrases.cpp" />
+		<Unit filename="../src-core/composer/ShowPhrases.h" />
+		<Unit filename="../src-core/composer/PhraseExtraction.cpp" />
+		<Unit filename="../src-core/composer/PhraseTest.cpp" />
 		<Unit filename="../src-core/composer/RecipeExtraction.cpp" />
 		<Unit filename="../src-core/composer/RecipeTest.cpp" />
 		<Unit filename="../src-core/composer/RecipeTest.h" />

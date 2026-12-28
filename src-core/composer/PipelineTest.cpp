@@ -2499,6 +2499,9 @@ int RunGenerateCommand(const GenerateCommandOptions& o) {
     }
     r.learning = !o.noLearning;
     r.recipesPath = o.recipesPath;
+    r.phrasesPath = o.phrasesPath;
+    r.showMood = o.showMood;
+    r.phraseShows = o.phraseShows;
     if (o.understanding == "on" || o.understanding == "off") {
         r.understanding = o.understanding == "on";
     }

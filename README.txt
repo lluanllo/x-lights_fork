@@ -12,6 +12,8 @@ XLIGHTS/NUTCRACKER RELEASE NOTES
 ---------------------------------
 2026.20  October ??, 2026
 
+    -enh (lluanllo)              Show Composer: learns from finished shows of the same layout and plays their phrases
+                                 on a new song, beat by beat, under its own singing faces and pictures
     -bug (lluanllo)              Show Composer: a figure a person puts in the plan takes part in its scene instead of
                                  being sent to rest by the stage director (for example, singing faces that light up
                                  as figures when their voice is not singing)
