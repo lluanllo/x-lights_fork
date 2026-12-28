@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 from xml.sax.saxutils import escape, unescape
 
-MEDIA = re.compile(r'((?:FILEPICKERCTRL|TEXTCTRL|FILEPICKER)_[A-Za-z0-9_]*(?:Filename|FilePicker|File|Picture)[A-Za-z0-9_]*=)([^,"<|]+\.[A-Za-z0-9]{2,5})')
+MEDIA = re.compile(r'(E_\w*(?:FILEPICKER|Filename)\w*=)([^,"<|]+\.[A-Za-z0-9]{2,5})')
 
 
 def sha(p):

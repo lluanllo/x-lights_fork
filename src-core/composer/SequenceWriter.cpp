@@ -252,7 +252,9 @@ void VerifyEffects(xLightsShowContext& ctx, const SequenceSpec& spec, std::vecto
             if (actual != value) {
                 problems.push_back(fmt::format("'{}' en '{}' vale '{}' y se esperaba '{}'", key, where, actual, value));
             }
-            VerifySettingAgainstMetadata(*renderable, effect, key, value, problems);
+            if (!effect.authored) {
+                VerifySettingAgainstMetadata(*renderable, effect, key, value, problems);
+            }
         }
 
         SettingsMap palette;
@@ -288,7 +290,7 @@ void VerifyEffects(xLightsShowContext& ctx, const SequenceSpec& spec, std::vecto
         const std::list<std::string> reports = renderable->CheckEffectSettings(loaded->GetSettings(), nullptr, model, loaded, false);
         renderable->SetSequenceElements(previous);
         for (const auto& report : reports) {
-            if (report.find("ERR:") != std::string::npos) {
+            if (!effect.authored && report.find("ERR:") != std::string::npos) {
                 problems.push_back(fmt::format("{} en '{}': {}", effect.effect, where, report));
             }
         }

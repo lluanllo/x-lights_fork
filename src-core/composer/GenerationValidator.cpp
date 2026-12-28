@@ -40,6 +40,7 @@
 #include <memory>
 #include <set>
 #include <system_error>
+#include <tuple>
 
 namespace fs = std::filesystem;
 
@@ -126,6 +127,12 @@ void Raise(ValidationReport& report, const char* code, IssueSeverity severity, I
 }
 
 void RaiseFor(ValidationReport& report, const EffectSpec& effect, const char* code, IssueSeverity severity, IssueCategory category, Args args = {}) {
+    if (effect.authored && severity == IssueSeverity::Error) {
+        const std::string_view c = code;
+        if (c == issue::EffectSettingUnknown || c == issue::EffectSettingsInvalid || c == issue::PaletteInvalid || c == issue::RenderTargetSilent) {
+            severity = IssueSeverity::Warning;
+        }
+    }
     Raise(report, code, severity, category, FullTarget(effect), effect.effect, effect.startMS, effect.endMS, std::move(args));
 }
 
@@ -1691,6 +1698,38 @@ ValidationReport ValidatePlan(xLightsShowContext& ctx, const SequenceSpec& spec,
     return report;
 }
 
+namespace {
+
+// Read back from the sequence, an effect no longer says it came from a finished show.
+void KeepAuthored(SequenceSpec& read, const SequenceSpec& written) {
+    std::set<std::tuple<std::string, std::string, int, int>> theirs;
+    for (const EffectSpec& e : written.effects) {
+        if (e.authored) {
+            theirs.insert({ e.target, e.subModel, e.layer, e.startMS });
+        }
+    }
+    for (EffectSpec& e : read.effects) {
+        e.authored = theirs.contains({ e.target, e.subModel, e.layer, e.startMS });
+    }
+}
+
+// What an effect says of its own settings is a warning when a finished show set them.
+void SoftenAuthored(ValidationReport& report, const SequenceSpec& spec) {
+    std::set<std::tuple<std::string, std::string, int>> theirs;
+    for (const EffectSpec& e : spec.effects) {
+        if (e.authored) {
+            theirs.insert({ FullTarget(e), e.effect, e.startMS });
+        }
+    }
+    for (ValidationIssue& i : report.issues) {
+        if (i.code == issue::EffectSettingsInvalid && i.severity == IssueSeverity::Error && theirs.contains({ i.model, i.effect, i.startMS })) {
+            i.severity = IssueSeverity::Warning;
+        }
+    }
+}
+
+} // namespace
+
 ValidationReport ValidateBuilt(xLightsShowContext& ctx, const SequenceSpec& spec, const CancelCheck& cancel) {
     ValidationReport report;
     report.structuralRan = true;
@@ -1698,12 +1737,14 @@ ValidationReport ValidateBuilt(xLightsShowContext& ctx, const SequenceSpec& spec
     SequenceSpec built = SpecFromSequence(ctx);
     built.markers = spec.markers;
     built.layoutFingerprint = spec.layoutFingerprint;
+    KeepAuthored(built, spec);
     SpecChecker(ctx, built, Strictness::Generated, cancel, report).Run();
     if (!report.cancelled) {
         RunEffectChecks(ctx, cancel, report);
     }
     if (!report.cancelled) {
         AddSpecMismatches(ctx, spec, report);
+        SoftenAuthored(report, spec);
     }
     return report;
 }
@@ -1717,6 +1758,7 @@ ValidationReport ValidateSequenceFile(xLightsShowContext& ctx, const std::string
     if (spec != nullptr) {
         loaded.markers = spec->markers;
         loaded.layoutFingerprint = spec->layoutFingerprint;
+        KeepAuthored(loaded, *spec);
     }
     // CheckFileAgainstLayout already named what the loader dropped.
     SpecChecker(ctx, loaded, strictness, cancel, report).Run();
@@ -1725,6 +1767,7 @@ ValidationReport ValidateSequenceFile(xLightsShowContext& ctx, const std::string
     }
     if (!report.cancelled && spec != nullptr) {
         AddSpecMismatches(ctx, *spec, report);
+        SoftenAuthored(report, *spec);
     }
     return report;
 }

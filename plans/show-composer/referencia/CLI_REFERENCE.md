@@ -4,7 +4,7 @@ Generado por `.claude/skills/baterias-composer/scripts/cli_reference.py` desde `
 
 Con `-s <carpeta>` la carpeta tiene que ser una **copia con los controladores inactivos**. Códigos de salida habituales: 0 bien, 1 fallo, 2 rechazado, 3 cancelado.
 
-## Acciones (21)
+## Acciones (22)
 
 | Opción | Qué hace |
 |---|---|
@@ -16,6 +16,7 @@ Con `-s <carpeta>` la carpeta tiene que ser una **copia con los controladores in
 | `--composer-media-eval` | internal tool: analyse the --media-folders of the show (-s) with --vision-model, twice to time the cache, and write a validation set and its metrics (from --labels <file> when given) under --out; then exit |
 | `--composer-model-capabilities` | internal tool: write the roles and capabilities of a show (-s) with all controllers inactive to --out <file>.json, and exit |
 | `--composer-generate` <v> | generate a sequence for this audio file on the show (-s) with no window: --name <file>.xsq is published in the show folder, never replacing one, and --out <folder> gets the diagnostics; then exit |
+| `--composer-phrases-extract` | internal tool: read the finished shows listed in --shows (a JSON list of id, sequence and audio) on their show (-s, a copy with all controllers inactive) into the phrase library --out, and exit |
 | `--composer-recipe-extract` | internal tool: read the recipes of a finished --sequence on its show (-s, a copy with all controllers inactive) into --out <recipes.json>, with --package and --authorship, and exit |
 | `--composer-stage-measure` | internal tool: what the rendered --fseq of the show (-s, controllers inactive) did with the installation, with an optional --stage-score, into --out, and exit |
 | `--composer-compare` | internal tool: the --generated sequence against the --corrected one of the show (-s, controllers inactive), with an optional --color-score, into --out, and exit |
@@ -30,7 +31,7 @@ Con `-s <carpeta>` la carpeta tiene que ser una **copia con los controladores in
 | `--composer-reference-profile` | internal tool: write a style profile measured from --studies (study folders separated by ';') to --out, named --study-id, and exit |
 | `--composer-snapshots` | internal tool: write PNG pictures of --models at --times in a rendered --fseq of the show (-s) with all controllers inactive, to --out, and exit |
 
-## Baterías de pruebas (17)
+## Baterías de pruebas (18)
 
 | Opción | Qué hace |
 |---|---|
@@ -44,6 +45,7 @@ Con `-s <carpeta>` la carpeta tiene que ser una **copia con los controladores in
 | `--composer-faces-test` | internal test: write, render and check a singing face on a copy of a show (-s) with all controllers inactive, as --out, and exit |
 | `--composer-plan-test` | internal test: run the composition planner cases under --out, also on the show (-s) if given, and exit |
 | `--composer-choreography-test` | internal test: choreograph synthetic plans under --out, also on the show (-s) if given, and exit |
+| `--composer-phrases-test` | internal test: reading shows into phrases and playing them on another song, under --out, and exit |
 | `--composer-color-test` | internal test: the colour space, harmonies, palettes, the colour director, gesture colours and the artistic analysis with a simulated service, under --out, and exit |
 | `--composer-stage-test` | internal test: light fields, the stage space, the Stage Field effect rendered across figures, layers and the global director, under --out, and exit |
 | `--composer-understanding-test` | internal test: what the recording says, the voices, the figures and who performs what, under --out, and exit |
@@ -52,7 +54,7 @@ Con `-s <carpeta>` la carpeta tiene que ser una **copia con los controladores in
 | `--composer-ui-test` | internal test: drive Show Composer through its window on the show (-s) with all controllers inactive, with --audio and --lyrics, writing results and screenshots to --out, and exit |
 | `--composer-validator-test` | internal test: run the validator cases on a synthetic show written under --out, and exit |
 
-## Opciones de las acciones (86)
+## Opciones de las acciones (90)
 
 | Opción | Qué hace |
 |---|---|
@@ -95,6 +97,10 @@ Con `-s <carpeta>` la carpeta tiene que ser una **copia con los controladores in
 | `--media-variant` <v> | with --composer-generate: another visual montage from the same files (a number) |
 | `--no-learning` | with --composer-generate: ignore the show maker's preferences (ShowComposer/preferences.json) |
 | `--recipes` <v> | with --composer-generate: a recipes.json instead of <show>/ShowComposer/recipes.json |
+| `--phrases` <v> | with --composer-generate: a phrases.json written by --composer-phrases-extract on this same layout; the house plays phrases of those finished shows on the song's beats, under its faces, words and pictures |
+| `--show-mood` <v> | with --composer-generate --phrases: auto (the song decides), calm, lively or harmonic |
+| `--phrase-shows` <v> | with --composer-generate --phrases: ids separated by ',' to use only those shows; -<id> leaves one out |
+| `--shows` <v> | with --composer-phrases-extract: the list of finished shows |
 | `--no-recipes` | with --composer-generate: no recipes, only the templates |
 | `--color-director` <v> | with --composer-generate: on or off, whether the colours are directed by scene and figure (default: on, or the previous show's) |
 | `--color-style` <v> | with --composer-generate: 0 contained (one hue and its lights) to 1 expressive (more hues when the music earns them) |

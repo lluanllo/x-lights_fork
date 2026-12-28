@@ -33,13 +33,22 @@ Núcleo sin wx en `src-core/composer/`; ventana en `src-ui-wx/composer/` (`ShowC
 | Imagen y vídeo | `MediaLibrary`, `MediaAnalysis`, `VisualModel`, `MediaStoryboard`, `MediaDirection`, `MediaFraming` |
 | Escribir | `SequenceWriter`, `GenerationSidecar` |
 | Comprobar | `GenerationValidator`, `StageCheck`, `ColorCheck`, `RenderUnderstanding`, `ProductionCheck` |
-| Aprender | `ReferenceStudy`, `SequenceComparison`, `ArtisticPreferences`, `VisualReview` |
+| Aprender | `ShowPhrases`, `PhraseExtraction`, `ReferenceStudy`, `SequenceComparison`, `ArtisticPreferences`, `VisualReview` |
 
 ## Quién manda sobre quién
 
 1. **Lo que decide una persona** (correcciones, ediciones, bloqueos: `DecisionState::ManualEdit`, `DecisionState::Locked`) gana siempre.
 2. El director de escena (`DirectStage`) manda sobre los efectos del plan: en los niveles `Presence` y superiores, la presencia apaga lo que no participa (`StagePresence.cpp`). **Un efecto que «desaparece» casi siempre lo ha apagado la presencia.**
 3. Una cara cantando, un texto, una imagen y un vídeo están protegidos (`Protected` en `StagePresence.cpp`).
+
+## Dos maneras de hacer el show
+
+| | Coreografía (por defecto) | Frases (`--phrases`) |
+|---|---|---|
+| De dónde sale | plantillas, recetas y director de escena | trozos de shows terminados sobre el mismo layout |
+| Quién decide la escena | `DirectStage` | `ComposeFromPhrases`: energía, longitud, tempo, continuidad y repetición |
+| Qué pone siempre el Composer | todo | caras, letra, imágenes y vídeos, encima y con su máscara (`PutPhrasesUnder`) |
+| Efectos del autor | — | `authored`: lo raro que traigan se avisa, no detiene el show |
 
 ## Niveles
 

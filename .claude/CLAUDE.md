@@ -14,6 +14,9 @@ Fork de xLights con el Show Composer: audio + letra + layout + perfil → `.xsq`
 - Lo que decide una persona gana a lo automático. Nunca apruebes un show ni presentes una simulación como revisión humana.
 - Responde al usuario en español.
 
+## Hacer un show que se parezca a los de la persona
+- Skill `aprender-de-shows`: frases de sus shows terminados (`--phrases`). Es lo que más se acerca a su estilo en su layout.
+
 ## Delegar
 - Buscar por muchos archivos → `explorador-codigo`. Compilar y pasar baterías → `ejecutor-pruebas`.
 - Antes de subir algo → `guardian-publicacion`. Cambio delicado de C++ → `revisor-cpp`.

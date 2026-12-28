@@ -6,7 +6,7 @@ Los comandos exactos y los errores conocidos están en la skill `compilar-window
 |---|---|---|
 | Release | CMake + Ninja en una carpeta fuera del repositorio; sale en `bin/` | ✅ |
 | Debug | MSBuild, `xLights/xLights.vcxproj` | ✅ hasta la fase 23 |
-| Pruebas del Composer | baterías dentro del ejecutable: `--composer-<nombre>-test --out <carpeta>` | ✅ 17 |
+| Pruebas del Composer | baterías dentro del ejecutable: `--composer-<nombre>-test --out <carpeta>` | ✅ 18 |
 | Pruebas unitarias | `xLights-Test/` | no cubren el Composer |
 | CI | `.github/workflows/include_policy.yml` | solo la frontera de includes; las baterías se pasan a mano |
 

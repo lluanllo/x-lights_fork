@@ -18,6 +18,8 @@
 - **La separación de voces puede partir a un solo cantante en muchas.** Con voces asignadas a mano, usa `--understanding off`.
 - Correcciones de una persona: `ApplyCorrections`, `ApplySectionCorrections`.
 
+- **Golpes a contratiempo (sin corregir):** si los platillos suenan más que el bombo, el seguidor puede quedarse a media pulsación (visto en 2 de 13 canciones con golpes marcados a mano). Se probó a decidirlo con los graves y no separaba bien los casos. Si un show suena a destiempo, sospecha de esto.
+
 ## Servicios externos (`MusicAssist.cpp`)
 
 | Servicio | Envía | Requisito |

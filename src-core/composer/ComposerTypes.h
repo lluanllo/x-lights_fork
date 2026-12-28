@@ -36,6 +36,9 @@ struct EffectSpec {
     int startMS = 0;
     int endMS = 0;
     TargetKind kind = TargetKind::Any; // what the plan expects `target` to be
+    // Taken from a finished show as its maker left it (ShowPhrases.h): what looks odd in it is
+    // said, but it is theirs and does not stop the show.
+    bool authored = false;
 };
 
 // A pending audiovisual resource: it reserves an interval on a target, which must

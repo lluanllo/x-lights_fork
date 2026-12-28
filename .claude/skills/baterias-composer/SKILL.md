@@ -17,6 +17,7 @@ Escribe en una carpeta temporal y deja un registro por batería. Sale 1 si algo 
 | `Choreography`, `TemplateLibrary` | choreography |
 | `Recipe*`, `SongVisualPlan` | recipe |
 | `Stage*`, `CompositionSelector` | stage |
+| `ShowPhrases`, `PhraseExtraction` | phrases |
 | `Chromatic*`, `Color*` | color |
 | `Media*`, `Visual*` | media, visual |
 | `MusicAssist` | assist |

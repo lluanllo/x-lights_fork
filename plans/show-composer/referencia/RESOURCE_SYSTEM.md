@@ -31,6 +31,7 @@ Cada parámetro se contrasta con `resources/effectmetadata/`. **Cambiar un recur
 | `--composer-reference-study` (`RunReferenceStudy`) | `stats.json`, `timeline.csv`, imágenes | medir un show |
 | `--composer-reference-profile` (`BuildReferenceProfile`) | perfil de estilo | `--profile` |
 | `--composer-recipe-extract` (`RunRecipeExtraction`) | recetas: qué efectos van juntos, en qué familias y capas | `--recipes` |
+| `--composer-phrases-extract` (`RunPhraseExtraction`) | frases: trozos enteros de shows terminados | `--phrases`, solo en el mismo layout |
 | `--composer-compare` (`CompareSequences`) | diferencias entre lo generado y lo corregido | aprendizaje con permiso |
 
-Las recetas de shows comprados y las de la familia **no se publican**.
+Las recetas y las frases de shows comprados o de la familia **no se publican**.

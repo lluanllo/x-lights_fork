@@ -1046,6 +1046,9 @@ xcopy /Y /S /I "$(SolutionDir)..\resources\meshobjects\*" "$(TargetDir)meshobjec
     <ClCompile Include="..\src-core\composer\VisualDirection.cpp" />
     <ClCompile Include="..\src-core\composer\ReferenceStudy.cpp" />
     <ClCompile Include="..\src-core\composer\RecipeLibrary.cpp" />
+    <ClCompile Include="..\src-core\composer\ShowPhrases.cpp" />
+    <ClCompile Include="..\src-core\composer\PhraseExtraction.cpp" />
+    <ClCompile Include="..\src-core\composer\PhraseTest.cpp" />
     <ClCompile Include="..\src-core\composer\RecipeExtraction.cpp" />
     <ClCompile Include="..\src-core\composer\RecipeTest.cpp" />
     <ClCompile Include="..\src-core\composer\SongVisualPlan.cpp" />
@@ -1808,6 +1811,7 @@ xcopy /Y /S /I "$(SolutionDir)..\resources\meshobjects\*" "$(TargetDir)meshobjec
     <ClInclude Include="..\src-core\composer\VisualDirection.h" />
     <ClInclude Include="..\src-core\composer\ReferenceStudy.h" />
     <ClInclude Include="..\src-core\composer\RecipeLibrary.h" />
+    <ClInclude Include="..\src-core\composer\ShowPhrases.h" />
     <ClInclude Include="..\src-core\composer\RecipeTest.h" />
     <ClInclude Include="..\src-core\composer\SongVisualPlan.h" />
     <ClInclude Include="..\src-core\composer\MusicStructure.h" />
