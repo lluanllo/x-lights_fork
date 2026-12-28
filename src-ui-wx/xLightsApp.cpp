@@ -1340,7 +1340,7 @@ bool xLightsApp::OnInit()
         { wxCMD_LINE_OPTION, "", "phrase-shows", "with --composer-generate --phrases: ids separated by ',' to use only those shows; -<id> leaves one out" },
         { wxCMD_LINE_SWITCH, "", "composer-phrases-extract", "internal tool: read the finished shows listed in --shows (a JSON list of id, sequence and audio) on their show (-s, a copy with all controllers inactive) into the phrase library --out, and exit" },
         { wxCMD_LINE_OPTION, "", "shows", "with --composer-phrases-extract: the list of finished shows" },
-        { wxCMD_LINE_SWITCH, "", "composer-phrases-test", "internal test: reading shows into phrases and playing them on another song, under --out, and exit" },
+        { wxCMD_LINE_SWITCH, "", "composer-phrases-test", "internal test: reading shows into phrases and playing them on another song (nothing is written), and exit" },
         { wxCMD_LINE_SWITCH, "", "no-recipes", "with --composer-generate: no recipes, only the templates" },
         { wxCMD_LINE_OPTION, "", "color-director", "with --composer-generate: on or off, whether the colours are directed by scene and figure (default: on, or the previous show's)" },
         { wxCMD_LINE_OPTION, "", "color-style", "with --composer-generate: 0 contained (one hue and its lights) to 1 expressive (more hues when the music earns them)" },

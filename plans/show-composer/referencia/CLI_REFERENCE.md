@@ -45,7 +45,7 @@ Con `-s <carpeta>` la carpeta tiene que ser una **copia con los controladores in
 | `--composer-faces-test` | internal test: write, render and check a singing face on a copy of a show (-s) with all controllers inactive, as --out, and exit |
 | `--composer-plan-test` | internal test: run the composition planner cases under --out, also on the show (-s) if given, and exit |
 | `--composer-choreography-test` | internal test: choreograph synthetic plans under --out, also on the show (-s) if given, and exit |
-| `--composer-phrases-test` | internal test: reading shows into phrases and playing them on another song, under --out, and exit |
+| `--composer-phrases-test` | internal test: reading shows into phrases and playing them on another song (nothing is written), and exit |
 | `--composer-color-test` | internal test: the colour space, harmonies, palettes, the colour director, gesture colours and the artistic analysis with a simulated service, under --out, and exit |
 | `--composer-stage-test` | internal test: light fields, the stage space, the Stage Field effect rendered across figures, layers and the global director, under --out, and exit |
 | `--composer-understanding-test` | internal test: what the recording says, the voices, the figures and who performs what, under --out, and exit |

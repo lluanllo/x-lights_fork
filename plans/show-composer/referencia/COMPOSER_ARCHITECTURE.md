@@ -47,7 +47,7 @@ Núcleo sin wx en `src-core/composer/`; ventana en `src-ui-wx/composer/` (`ShowC
 |---|---|---|
 | De dónde sale | plantillas, recetas y director de escena | trozos de shows terminados sobre el mismo layout |
 | Quién decide la escena | `DirectStage` | `ComposeFromPhrases`: energía, longitud, tempo, continuidad y repetición |
-| Qué pone siempre el Composer | todo | caras, letra, imágenes y vídeos, encima y con su máscara (`PutPhrasesUnder`) |
+| Qué pone siempre el Composer | todo | caras y letra con una máscara debajo; imágenes y vídeos, encima de lo que haga la pantalla (`PutPhrasesUnder`) |
 | Efectos del autor | — | `authored`: lo raro que traigan se avisa, no detiene el show |
 
 ## Niveles

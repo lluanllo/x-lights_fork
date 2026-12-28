@@ -1718,8 +1718,8 @@ bool PlayPhrases(GenerationRun& run, GenerationStage S) {
     return true;
 }
 
-// The phrases under what belongs to this song, each figure that sings or shows a picture
-// masked below it so that nothing of the house shines through.
+// The phrases under what belongs to this song. A figure that sings or shows words is masked
+// below them so that nothing of the house shines through; a picture goes over what its screen does.
 void PutPhrasesUnder(GenerationRun& run) {
     std::vector<EffectSpec> effects = run.phraseShow.effects;
     const auto track = [&](const char* id) {

@@ -8,7 +8,7 @@
 | macOS | ❌ nunca compilado con el Composer | el proyecto Xcode descubre `src-core/` solo; sin probar |
 | iPad | ❌ sin interfaz ni compilación | fila 200 de `plans/platform-parity/12-ai-automation-scripting.md` |
 
-**CI del fork:** los flujos que compilan se disparan en `master`, y el fork usa `main`. En la práctica solo corre `include_policy.yml`, lanzado a mano.
+**CI del fork:** ningún flujo compila al subir una rama ni al abrir una PR: se disparan en `master` (el fork usa `main`), al publicar una etiqueta o con un horario. En las PR del fork se lanza a mano `include_policy.yml`. Ningún flujo pasa las baterías.
 
 **No escribas «compatible con» sin una compilación y una batería en esa plataforma.**
 
