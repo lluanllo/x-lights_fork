@@ -376,7 +376,8 @@ bool SeparateStems(AudioManager* audio,
     Ort::Env env(ORT_LOGGING_LEVEL_WARNING, "xLights_demucs");
     // Ort::Session takes ORTCHAR_T* (wchar_t on Windows, plain char elsewhere).
 #ifdef _WIN32
-    std::wstring modelPathNative(modelPath.begin(), modelPath.end());
+    // Not byte by byte: a folder with an accent would name another file.
+    const std::wstring modelPathNative = std::filesystem::path(modelPath).wstring();
 #else
     const std::string& modelPathNative = modelPath;
 #endif

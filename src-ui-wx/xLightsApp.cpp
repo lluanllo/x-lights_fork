@@ -85,6 +85,7 @@ void SetHeadlessNoDock(); // ExternalHooksMacOSUI.mm — demote to background (n
 #include "composer/LyricTest.h"
 #include "composer/RecipeLibrary.h"
 #include "composer/RecipeTest.h"
+#include "composer/ShowHand.h"
 #include "composer/ShowPhrases.h"
 #include "composer/UnderstandingTest.h"
 #include "composer/StageTest.h"
@@ -1163,7 +1164,7 @@ bool xLightsApp::OnInit()
     bool headlessArg = false;
     for (int i = 1; i < argc; ++i) {
         const wxString a(argv[i]);
-        if (a == "--headless" || a == "-hl" || a == "--composer-writer-test" || a == "--composer-validate" || a == "--composer-validator-test" || a == "--composer-analyze-song" || a == "--composer-analyzer-test" || a == "--composer-analyzer-bench" || a == "--composer-lyrics-test" || a == "--composer-assist-test" || a == "--composer-media-test" || a == "--composer-visual-test" || a == "--composer-media-eval" || a == "--composer-learning-test" || a == "--composer-review" || a == "--composer-faces-test" || a == "--composer-model-capabilities" || a == "--composer-plan-test" || a == "--composer-choreography-test" || a == "--composer-generate" || a == "--composer-pipeline-test" || a == "--composer-snapshots" || a == "--composer-reference-study" || a == "--composer-reference-profile" || a == "--composer-assist" || a == "--composer-recipe-extract" || a == "--composer-phrases-extract" || a == "--composer-phrases-test" || a == "--composer-recipe-test" || a == "--composer-understanding-test" || a == "--composer-understand" || a == "--composer-figures" || a == "--composer-stage-test" || a == "--composer-stage-measure" || a == "--composer-color-test" || a == "--composer-color-measure" || a == "--composer-compare" || a == "--composer-production" || a == "--composer-final-render" || a == "--composer-group-fidelity") {
+        if (a == "--headless" || a == "-hl" || a == "--composer-writer-test" || a == "--composer-hand-test" || a == "--composer-validate" || a == "--composer-validator-test" || a == "--composer-analyze-song" || a == "--composer-analyzer-test" || a == "--composer-analyzer-bench" || a == "--composer-lyrics-test" || a == "--composer-assist-test" || a == "--composer-media-test" || a == "--composer-visual-test" || a == "--composer-media-eval" || a == "--composer-learning-test" || a == "--composer-review" || a == "--composer-faces-test" || a == "--composer-model-capabilities" || a == "--composer-plan-test" || a == "--composer-choreography-test" || a == "--composer-generate" || a == "--composer-pipeline-test" || a == "--composer-snapshots" || a == "--composer-reference-study" || a == "--composer-reference-profile" || a == "--composer-assist" || a == "--composer-recipe-extract" || a == "--composer-phrases-extract" || a == "--composer-phrases-test" || a == "--composer-recipe-test" || a == "--composer-understanding-test" || a == "--composer-understand" || a == "--composer-figures" || a == "--composer-stage-test" || a == "--composer-stage-measure" || a == "--composer-color-test" || a == "--composer-color-measure" || a == "--composer-compare" || a == "--composer-production" || a == "--composer-final-render" || a == "--composer-group-fidelity") {
             headlessArg = true;
             break;
         }
@@ -1338,6 +1339,12 @@ bool xLightsApp::OnInit()
         { wxCMD_LINE_OPTION, "", "phrases", "with --composer-generate: a phrases.json written by --composer-phrases-extract on this same layout; the house plays phrases of those finished shows on the song's beats, under its faces, words and pictures" },
         { wxCMD_LINE_OPTION, "", "show-mood", "with --composer-generate --phrases: auto (the song decides), calm, lively or harmonic" },
         { wxCMD_LINE_OPTION, "", "phrase-shows", "with --composer-generate --phrases: ids separated by ',' to use only those shows; -<id> leaves one out" },
+        { wxCMD_LINE_OPTION, "", "hand", "with --composer-generate: a phrases.json of this same layout read as gestures; the house is built with them on this song's own bars, drums and voices, under its faces, words and pictures" },
+        { wxCMD_LINE_OPTION, "", "pace", "with --composer-generate --hand: auto (how the song feels), calm, medium or lively" },
+        { wxCMD_LINE_OPTION, "", "ear", "with --composer-generate: the folder with beat_this.onnx, mel-filterbank.bin and htdemucs.onnx, to hear beats, bars, drums and the choir on this computer; auto: <show>/ai-models (what --hand uses)" },
+        { wxCMD_LINE_OPTION, "", "lead-faces", "with --composer-generate --ear: the faces of the lead voice, separated by ';'" },
+        { wxCMD_LINE_OPTION, "", "choir-faces", "with --composer-generate --ear: the faces of the choir, separated by ';'; as many sing as voices are heard" },
+        { wxCMD_LINE_SWITCH, "", "composer-hand-test", "internal test: hearing a song made up here and building a show on it (nothing is written), and exit" },
         { wxCMD_LINE_SWITCH, "", "composer-phrases-extract", "internal tool: read the finished shows listed in --shows (a JSON list of id, sequence and audio) on their show (-s, a copy with all controllers inactive) into the phrase library --out, and exit" },
         { wxCMD_LINE_OPTION, "", "shows", "with --composer-phrases-extract: the list of finished shows" },
         { wxCMD_LINE_SWITCH, "", "composer-phrases-test", "internal test: reading shows into phrases and playing them on another song (nothing is written), and exit" },
@@ -2306,6 +2313,7 @@ bool xLightsApp::OnInit()
             { "media-folders", &command.mediaFolders }, { "media-share", &command.mediaShare }, { "vision-model", &command.visionModel }, { "media-variant", &command.mediaVariant },
             { "lyrics-mode", &command.lyricsMode }, { "screens", &command.screens }, { "screens-for", &command.screensFor }, { "recipes", &command.recipesPath },
             { "phrases", &command.phrasesPath }, { "show-mood", &command.showMood }, { "phrase-shows", &command.phraseShows },
+            { "hand", &command.handPath }, { "pace", &command.showPace }, { "ear", &command.earModels }, { "lead-faces", &command.leadFaces }, { "choir-faces", &command.choirFaces },
             { "christmas", &command.christmas }, { "variety", &command.variety }, { "brief", &command.briefPath },
         };
         for (const auto& [name, target] : options) {
@@ -2419,6 +2427,12 @@ bool xLightsApp::OnInit()
         WxServiceSettingsStore keys;
         std::unique_ptr<composer::IHttpClient> client = composer::MakeCurlHttpClient();
         std::exit(composer::RunAssistCommand(options, *client, &keys));
+    }
+
+    if (parser.Found("composer-hand-test")) {
+        const int ear = composer::RunEarTest("");
+        const int hand = composer::RunHandTest("");
+        std::exit(ear != 0 ? ear : hand);
     }
 
     if (parser.Found("composer-phrases-test")) {

@@ -12583,6 +12583,15 @@ msgstr ""
 msgid "Someone speaks"
 msgstr ""
 
+msgid "Choir 1"
+msgstr ""
+
+msgid "Choir 2"
+msgstr ""
+
+msgid "Choir 3"
+msgstr ""
+
 msgid "Someone sings"
 msgstr ""
 

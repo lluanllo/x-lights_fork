@@ -12,6 +12,12 @@ XLIGHTS/NUTCRACKER RELEASE NOTES
 ---------------------------------
 2026.20  October ??, 2026
 
+    -enh (lluanllo)              Show Composer: hears a song's beats, bars, drums and choir on this computer (--ear,
+                                 with models you download) and builds the show on them (--hand) with gestures
+                                 learned from finished shows: slow songs move slowly, and as many faces join the
+                                 lead as voices are in the choir
+    -bug (lluanllo)              Stem separation could not open its model on Windows when the folder has accents in
+                                 its name
     -enh (lluanllo)              Show Composer: learns from finished shows of the same layout and plays their phrases
                                  on a new song, beat by beat, under its own singing faces and pictures
     -bug (lluanllo)              Show Composer: a figure a person puts in the plan takes part in its scene instead of

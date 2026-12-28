@@ -21,9 +21,19 @@
 // the program, and only makes sense on the layout it was read on.
 namespace composer {
 
-inline constexpr int PHRASE_LIBRARY_SCHEMA_VERSION = 1;
+inline constexpr int PHRASE_LIBRARY_SCHEMA_VERSION = 2; // 2: what each effect answers to
 
 using EffectSettings = std::vector<std::pair<std::string, std::string>>;
+
+// What an effect starts on in its show: the marks its maker put there by hand say it.
+enum class PhraseAnchor {
+    Loose, // on none, or not known
+    Part,  // where the song changes
+    Bar,
+    Beat,
+    Hit,   // drums, trumpets, strings: marks with no regular step
+    Voice  // a word or a line
+};
 
 // Indices into the library's tables; times are milliseconds from the start of the phrase.
 struct PhraseEffect {
@@ -34,6 +44,7 @@ struct PhraseEffect {
     int palette = 0;
     int startMS = 0;
     int endMS = 0;
+    PhraseAnchor anchor = PhraseAnchor::Loose;
 };
 
 // A picture or a video of its own song, taken out: that screen has nothing there now.

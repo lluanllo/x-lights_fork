@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
-ALONE = ['analyzer', 'lyrics', 'plan', 'choreography', 'recipe', 'stage', 'color', 'media', 'visual', 'assist', 'learning', 'understanding', 'validator', 'pipeline', 'phrases']
+ALONE = ['analyzer', 'lyrics', 'plan', 'choreography', 'recipe', 'stage', 'color', 'media', 'visual', 'assist', 'learning', 'understanding', 'validator', 'pipeline', 'phrases', 'hand']
 WITH_SHOW = ['faces', 'writer', 'ui']
 
 ap = argparse.ArgumentParser()

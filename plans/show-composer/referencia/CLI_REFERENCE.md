@@ -31,7 +31,7 @@ Con `-s <carpeta>` la carpeta tiene que ser una **copia con los controladores in
 | `--composer-reference-profile` | internal tool: write a style profile measured from --studies (study folders separated by ';') to --out, named --study-id, and exit |
 | `--composer-snapshots` | internal tool: write PNG pictures of --models at --times in a rendered --fseq of the show (-s) with all controllers inactive, to --out, and exit |
 
-## Baterías de pruebas (18)
+## Baterías de pruebas (19)
 
 | Opción | Qué hace |
 |---|---|
@@ -45,6 +45,7 @@ Con `-s <carpeta>` la carpeta tiene que ser una **copia con los controladores in
 | `--composer-faces-test` | internal test: write, render and check a singing face on a copy of a show (-s) with all controllers inactive, as --out, and exit |
 | `--composer-plan-test` | internal test: run the composition planner cases under --out, also on the show (-s) if given, and exit |
 | `--composer-choreography-test` | internal test: choreograph synthetic plans under --out, also on the show (-s) if given, and exit |
+| `--composer-hand-test` | internal test: hearing a song made up here and building a show on it (nothing is written), and exit |
 | `--composer-phrases-test` | internal test: reading shows into phrases and playing them on another song (nothing is written), and exit |
 | `--composer-color-test` | internal test: the colour space, harmonies, palettes, the colour director, gesture colours and the artistic analysis with a simulated service, under --out, and exit |
 | `--composer-stage-test` | internal test: light fields, the stage space, the Stage Field effect rendered across figures, layers and the global director, under --out, and exit |
@@ -54,7 +55,7 @@ Con `-s <carpeta>` la carpeta tiene que ser una **copia con los controladores in
 | `--composer-ui-test` | internal test: drive Show Composer through its window on the show (-s) with all controllers inactive, with --audio and --lyrics, writing results and screenshots to --out, and exit |
 | `--composer-validator-test` | internal test: run the validator cases on a synthetic show written under --out, and exit |
 
-## Opciones de las acciones (90)
+## Opciones de las acciones (95)
 
 | Opción | Qué hace |
 |---|---|
@@ -100,6 +101,11 @@ Con `-s <carpeta>` la carpeta tiene que ser una **copia con los controladores in
 | `--phrases` <v> | with --composer-generate: a phrases.json written by --composer-phrases-extract on this same layout; the house plays phrases of those finished shows on the song's beats, under its faces, words and pictures |
 | `--show-mood` <v> | with --composer-generate --phrases: auto (the song decides), calm, lively or harmonic |
 | `--phrase-shows` <v> | with --composer-generate --phrases: ids separated by ',' to use only those shows; -<id> leaves one out |
+| `--hand` <v> | with --composer-generate: a phrases.json of this same layout read as gestures; the house is built with them on this song's own bars, drums and voices, under its faces, words and pictures |
+| `--pace` <v> | with --composer-generate --hand: auto (how the song feels), calm, medium or lively |
+| `--ear` <v> | with --composer-generate: the folder with beat_this.onnx, mel-filterbank.bin and htdemucs.onnx, to hear beats, bars, drums and the choir on this computer; auto: <show>/ai-models (what --hand uses) |
+| `--lead-faces` <v> | with --composer-generate --ear: the faces of the lead voice, separated by ';' |
+| `--choir-faces` <v> | with --composer-generate --ear: the faces of the choir, separated by ';'; as many sing as voices are heard |
 | `--shows` <v> | with --composer-phrases-extract: the list of finished shows |
 | `--no-recipes` | with --composer-generate: no recipes, only the templates |
 | `--color-director` <v> | with --composer-generate: on or off, whether the colours are directed by scene and figure (default: on, or the previous show's) |
