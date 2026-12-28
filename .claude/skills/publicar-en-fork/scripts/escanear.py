@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[4]
 base = sys.argv[1] if len(sys.argv) > 1 else 'fork/main'
 git = lambda *a: subprocess.run(['git', '-C', str(ROOT), *a], capture_output=True, text=True, encoding='utf-8', errors='replace', check=True).stdout
 patterns = {
-    'secret': r'gsk_[A-Za-z0-9]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_\w{30,}|sk-[A-Za-z0-9_-]{24,}|AIza[\w-]{30,}|PRIVATE KEY-----',
+    'secret': r'gsk_[A-Za-z0-9]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_\w{30,}|sk-[A-Za-z0-9_-]{24,}|AIza[\w-]{30,}|PRIVATE KEY-{5}',
     'personal path': r'[A-Za-z]:[\\/]+Users[\\/]+\w+|/c/Users/\w+|[\w.+-]+@(?:gmail|hotmail|outlook)\.\w+',
 }
 try:
