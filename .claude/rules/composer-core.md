@@ -1,0 +1,13 @@
+---
+paths:
+  - "src-core/composer/**"
+---
+- Sin `wx/` ni nada de `src-ui-wx/`: lo comprueba `ci_scripts/check_core_include_boundaries.sh`.
+- Determinista: nada de `rand`, reloj, orden de `unordered_*` ni punteros en una decisión. El azar sale de la semilla y de la clave de la escena (`Unit`).
+- Números con `strtol`/`strtod`; JSON con `parse(..., nullptr, false)` y `value()`. Nada de iterar `.items()` de un `json` temporal.
+- `small` y `far` son macros de Windows; `concept` es palabra reservada.
+- Archivos: `PublishNewFile` o `WriteTextFileAtomically`. Existencia con `FileExists`.
+- Todo texto que vea una persona: `COMPOSER_TEXT("...")` en inglés, más su línea en `resources/locale/es.po` y `xLights.pot`.
+- Un formato que cambia sube su `*_SCHEMA_VERSION` y sigue leyendo el anterior.
+- Una regla nueva lleva su comprobación en la batería de ese módulo, y se ve fallar sin el arreglo.
+- `.cpp` nuevo: `xLights/xLights.cbp`, `xLights/xLights.vcxproj` y `.filters`, y reconfigurar CMake.

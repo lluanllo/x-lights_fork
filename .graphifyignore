@@ -1,0 +1,14 @@
+# Only the Composer and what it touches
+/*
+!/src-core/
+!/src-ui-wx/
+src-core/*
+!src-core/composer/
+!src-core/lyrics/
+!src-core/render/
+src-core/render/*
+!src-core/render/SequenceFile.*
+!src-core/render/HeadlessRenderContext.*
+src-ui-wx/*
+!src-ui-wx/composer/
+!src-ui-wx/xLightsApp.cpp
