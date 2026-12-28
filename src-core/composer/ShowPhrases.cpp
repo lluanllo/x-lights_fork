@@ -244,6 +244,84 @@ std::string TrackRole(const std::string& name) {
     return PHRASE_TRACK_BEATS;
 }
 
+// The marks of a show by what they are, told by their shape and not by their name: a lyrics
+// track has layers, beats and bars keep a step, a few marks are the parts of the song.
+class Anchors {
+public:
+    explicit Anchors(const SequenceSpec& spec) {
+        std::vector<std::pair<double, std::vector<int>>> regular;
+        for (const TimingTrackSpec& t : spec.timingTracks) {
+            for (size_t l = 0; l < t.layers.size(); ++l) {
+                std::vector<int> marks;
+                std::vector<int> ones;
+                for (const TimingMark& m : t.layers[l]) {
+                    marks.push_back(m.startMS);
+                    if (m.label == "1") {
+                        ones.push_back(m.startMS);
+                    }
+                }
+                std::sort(marks.begin(), marks.end());
+                marks.erase(std::unique(marks.begin(), marks.end()), marks.end());
+                if (marks.size() < 4) {
+                    continue;
+                }
+                if (t.layers.size() > 1) {
+                    if (l < 2) { // lines and words; mouths fall everywhere
+                        Add(PhraseAnchor::Voice, marks);
+                    }
+                    continue;
+                }
+                std::vector<double> gaps;
+                for (size_t i = 1; i < marks.size(); ++i) {
+                    gaps.push_back(marks[i] - marks[i - 1]);
+                }
+                std::vector<double> sorted = gaps;
+                std::sort(sorted.begin(), sorted.end());
+                const double middle = sorted[sorted.size() / 2];
+                const auto even = std::count_if(gaps.begin(), gaps.end(), [&](double g) { return std::abs(g - middle) <= 0.12 * middle; });
+                if (marks.size() >= 24 && static_cast<double>(even) >= 0.7 * static_cast<double>(gaps.size())) {
+                    regular.push_back({ middle, marks });
+                    if (ones.size() >= 10) {
+                        Add(PhraseAnchor::Bar, ones);
+                    }
+                } else if (marks.size() <= 45 && middle >= 2500) {
+                    Add(PhraseAnchor::Part, marks);
+                } else {
+                    Add(PhraseAnchor::Hit, marks);
+                }
+            }
+        }
+        for (const auto& [gap, marks] : regular) {
+            Add(gap > 1150 ? PhraseAnchor::Bar : PhraseAnchor::Beat, marks);
+        }
+        for (auto& [kind, marks] : _marks) {
+            std::sort(marks.begin(), marks.end());
+        }
+    }
+
+    [[nodiscard]] PhraseAnchor Of(int startMS) const {
+        for (PhraseAnchor k : { PhraseAnchor::Part, PhraseAnchor::Bar, PhraseAnchor::Beat, PhraseAnchor::Hit, PhraseAnchor::Voice }) {
+            const auto it = _marks.find(k);
+            if (it == _marks.end()) {
+                continue;
+            }
+            const auto at = std::lower_bound(it->second.begin(), it->second.end(), startMS - 26);
+            if (at != it->second.end() && *at <= startMS + 26) {
+                return k;
+            }
+        }
+        return PhraseAnchor::Loose;
+    }
+
+private:
+    void Add(PhraseAnchor kind, const std::vector<int>& marks) {
+        std::vector<int>& to = _marks[kind];
+        to.insert(to.end(), marks.begin(), marks.end());
+    }
+
+    std::map<PhraseAnchor, std::vector<int>> _marks;
+};
+
 } // namespace
 
 // ---------------------------------------------------------------------------- reading
@@ -383,6 +461,7 @@ int AddShowToLibrary(PhraseLibrary& library, const PhraseSource& given, const Se
         }
     }
     const Energy energy(analysis);
+    const Anchors anchors(spec);
     const int sourceIndex = static_cast<int>(library.sources.size());
     int made = 0;
     for (size_t c = 0; c + 1 < cuts.size(); ++c) {
@@ -434,6 +513,7 @@ int AddShowToLibrary(PhraseLibrary& library, const PhraseSource& given, const Se
             x.palette = palettes.Of(e->palette);
             x.startMS = s - p.startMS;
             x.endMS = t - p.startMS;
+            x.anchor = clippedStart ? PhraseAnchor::Loose : anchors.Of(e->startMS);
             p.effects.push_back(x);
             figures.insert(e->target);
         }
@@ -1175,7 +1255,7 @@ std::string ToJson(const PhraseLibrary& l) {
     for (const ShowPhrase& p : l.phrases) {
         json effects = json::array();
         for (const PhraseEffect& e : p.effects) {
-            effects.push_back({ e.target, e.layer, e.effect, e.settings, e.palette, e.startMS, e.endMS });
+            effects.push_back({ e.target, e.layer, e.effect, e.settings, e.palette, e.startMS, e.endMS, static_cast<int>(e.anchor) });
         }
         json holes = json::array();
         for (const PhraseHole& h : p.holes) {
@@ -1259,6 +1339,7 @@ bool FromJson(const std::string& text, PhraseLibrary& library, std::string& erro
                 x.palette = e.at(4).get<int>();
                 x.startMS = e.at(5).get<int>();
                 x.endMS = e.at(6).get<int>();
+                x.anchor = e.size() > 7 ? static_cast<PhraseAnchor>(std::clamp(e.at(7).get<int>(), 0, 5)) : PhraseAnchor::Loose;
                 if (!in(x.target, l.targets.size()) || !in(x.effect, l.effects.size()) || !in(x.settings, l.settings.size()) || !in(x.palette, l.palettes.size()) || x.layer < 0 || x.startMS < 0 || x.endMS <= x.startMS) {
                     error = "an effect that is not in the library";
                     return false;

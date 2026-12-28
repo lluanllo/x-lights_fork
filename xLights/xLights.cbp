@@ -667,7 +667,12 @@
 		<Unit filename="../src-core/composer/RecipeLibrary.cpp" />
 		<Unit filename="../src-core/composer/RecipeLibrary.h" />
 		<Unit filename="../src-core/composer/ShowPhrases.cpp" />
+		<Unit filename="../src-core/composer/MusicEar.cpp" />
+		<Unit filename="../src-core/composer/ShowHand.cpp" />
+		<Unit filename="../src-core/composer/HandTest.cpp" />
 		<Unit filename="../src-core/composer/ShowPhrases.h" />
+		<Unit filename="../src-core/composer/MusicEar.h" />
+		<Unit filename="../src-core/composer/ShowHand.h" />
 		<Unit filename="../src-core/composer/PhraseExtraction.cpp" />
 		<Unit filename="../src-core/composer/PhraseTest.cpp" />
 		<Unit filename="../src-core/composer/RecipeExtraction.cpp" />

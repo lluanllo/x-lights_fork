@@ -750,6 +750,28 @@ bool AnalyzeAudio(GenerationRun& run) {
             ApplyCorrections(run.analysis);
             run.Stage(GenerationStage::Analysis).notes.push_back(fmt::format("music corrections applied: {} marks, {} sections{}{}", fixes.events.size(), fixes.sections.size(), fixes.bar.firstDownbeatMS >= 0 ? ", the bar" : "", fixes.tempoFactor != 1 ? fmt::format(", the pulse x{}", fixes.tempoFactor) : std::string()));
         }
+        if (!r.earModels.empty() || !r.handPath.empty()) {
+            const std::string models = r.earModels.empty() || r.earModels == "auto" ? (fs::path(r.showDir) / "ai-models").string() : r.earModels;
+            std::string error;
+            const EarStatus heard = HearSong(r.audioPath, hash, models, (cacheDir / (hash.substr(0, 16) + ".ear.json")).string(), run.ear, error, progress, r.cancel);
+            if (heard == EarStatus::Cancelled) {
+                run.cancelled = true;
+                run.Stage(S).status = StageStatus::Cancelled;
+                return false;
+            }
+            if (heard == EarStatus::Ok) {
+                ApplyEar(run.ear, run.analysis);
+                int choir = 0;
+                for (const VoiceSpan& v : run.ear.voices) {
+                    choir += v.choir > 0 ? v.endMS - v.startMS : 0;
+                }
+                run.Stage(S).notes.push_back(fmt::format("ear ({}): {} beats, {} bars of {} ({:.0f}%), feels {}, {} drums at {:.1f} dB, {} notes, {} stretches of voice, {:.0f} s with a choir", run.ear.models, run.ear.beats.size(), run.ear.downbeats.size(),
+                                                         run.ear.beatsPerBar, run.ear.barAgreement * 100, PaceId(run.ear.pace), run.ear.drums.size(), run.ear.drumLevel, run.ear.notes.size(), run.ear.voices.size(), choir / 1000.0));
+            } else {
+                run.ear = MusicEar();
+                Note(run, S, "ear-not-used", error);
+            }
+        }
         const SongAnalysis& a = run.analysis;
         if (a.durationMS < 2 * r.frameMS) {
             return Fail(run, S, "audio-too-short", std::to_string(a.durationMS));
@@ -767,6 +789,18 @@ bool AnalyzeAudio(GenerationRun& run) {
         Note(run, S, "music-quality", a.musicQuality);
         return true;
     });
+}
+
+std::vector<std::string> SplitNames(const std::string& text) {
+    std::vector<std::string> out;
+    std::istringstream in(text);
+    for (std::string name; std::getline(in, name, ';');) {
+        const size_t from = name.find_first_not_of(' ');
+        if (from != std::string::npos) {
+            out.push_back(name.substr(from, name.find_last_not_of(' ') - from + 1));
+        }
+    }
+    return out;
 }
 
 bool PrepareLyrics(GenerationRun& run) {
@@ -954,6 +988,18 @@ bool PrepareLyrics(GenerationRun& run) {
             } else {
                 Note(run, S, "structure-kept", structure.reason);
             }
+        }
+        // Voices the ear gave to an earlier version are heard again; a person's are theirs.
+        std::vector<VoiceDef>& voices = run.lyricSession.voices;
+        if (run.ear.HasStems() && run.lyrics.cast.Empty() && std::all_of(voices.begin(), voices.end(), [](const VoiceDef& v) { return v.source == "ear"; })) {
+            std::vector<VoiceDef> heard = CastFromEar(run.ear, run.alignment, SplitNames(r.leadFaces), SplitNames(r.choirFaces));
+            for (VoiceDef& v : heard) {
+                const auto before = std::find_if(voices.begin(), voices.end(), [&](const VoiceDef& o) { return o.id == v.id; });
+                if (v.faces.empty() && before != voices.end()) {
+                    v.faces = before->faces;
+                }
+            }
+            voices = std::move(heard);
         }
         run.cast = EffectiveCast(run.lyrics.cast, run.lyricSession.voices);
         if (!run.cast.Empty()) {
@@ -1671,6 +1717,77 @@ void DirectTheStage(GenerationRun& run, GenerationStage S) {
     }
 }
 
+// Of a choreography, what belongs to the song and not to the house.
+void KeepWhatIsOfThisSong(Choreography& c) {
+    std::erase_if(c.events, [](const ChoreographyEvent& e) {
+        const bool own = e.intent == "face-sing" || e.intent == "lyric-text" || e.intent == "media" || e.effect == "Faces" || e.effect == "Text" || e.effect == "Pictures" || e.effect == "Video";
+        return !own && e.state == DecisionState::Automatic;
+    });
+}
+
+std::vector<PhraseReserve> ReservedFor(const Choreography& c) {
+    std::vector<PhraseReserve> out;
+    for (const ChoreographyEvent& e : c.events) {
+        if (e.effect == "Faces" || e.effect == "Text") { // a picture goes over what the screen does
+            out.push_back({ e.target.substr(0, e.target.find('/')), e.startMS, e.endMS });
+        }
+    }
+    return out;
+}
+
+// "d01,d05": only those; "-d03": all but that one.
+void ReadShowList(const std::string& text, std::set<std::string>& only, std::set<std::string>& without) {
+    std::istringstream ids(text);
+    for (std::string id; std::getline(ids, id, ',');) {
+        if (!id.empty()) {
+            id[0] == '-' ? without.insert(id.substr(1)) : only.insert(id);
+        }
+    }
+}
+
+// The house is built on this song: of what was choreographed only what belongs to it stays, its
+// faces, its words, its pictures and videos.
+bool BuildHouse(GenerationRun& run, GenerationStage S) {
+    const GenerationRequest& r = run.request;
+    std::string text;
+    std::string error;
+    if (!ReadText(r.handPath, text) || !FromJson(text, run.phrases, error)) {
+        return Fail(run, S, "phrases-invalid", r.handPath + (error.empty() ? std::string() : ": " + error));
+    }
+    if (const std::string here = LayoutFingerprint(*run.context); run.phrases.layoutFingerprint != here) {
+        return Fail(run, S, "phrases-of-another-layout", fmt::format("{} was read on layout {}, this one is {}", r.handPath, run.phrases.layoutFingerprint, here));
+    }
+    KeepWhatIsOfThisSong(run.choreography);
+    HandOptions o;
+    o.seed = run.plan.seed;
+    o.frameMS = r.frameMS;
+    o.pace = r.showPace;
+    if (r.variety.has_value()) {
+        o.variety = std::clamp(*r.variety, 0.0, 1.0);
+    }
+    ReadShowList(r.phraseShows, o.only, o.without);
+    for (const PlanCorrection& c : run.corrections.plan) {
+        if (c.action == PlanCorrection::Action::Exclude && !c.target.empty()) {
+            o.off.push_back({ c.target, std::max(0, c.startMS), c.endMS < 0 ? run.analysis.durationMS : c.endMS });
+        }
+    }
+    std::vector<int> lines;
+    for (const AlignedPhrase& p : run.alignment.phrases) {
+        if (p.startMS >= 0 && !p.instrumental) {
+            lines.push_back(p.startMS);
+        }
+    }
+    run.handShow = BuildByHand(run.phrases, run.capabilities, run.plan, run.analysis, run.ear, lines, ReservedFor(run.choreography), o);
+    for (const std::string& n : run.handShow.notes) {
+        Note(run, S, "hand", n);
+    }
+    if (run.handShow.effects.empty()) {
+        return Fail(run, S, "phrases-empty", "no gesture of the library could be used");
+    }
+    run.phraseShow.effects = run.handShow.effects;
+    return true;
+}
+
 // The house plays phrases of finished shows; of what was choreographed only what belongs to
 // this song stays: its faces, its words, its pictures and videos.
 bool PlayPhrases(GenerationRun& run, GenerationStage S) {
@@ -1684,10 +1801,7 @@ bool PlayPhrases(GenerationRun& run, GenerationStage S) {
     if (run.phrases.layoutFingerprint != here) {
         return Fail(run, S, "phrases-of-another-layout", fmt::format("{} was read on layout {}, this one is {}", r.phrasesPath, run.phrases.layoutFingerprint, here));
     }
-    const auto ofThisSong = [](const ChoreographyEvent& e) {
-        return e.intent == "face-sing" || e.intent == "lyric-text" || e.intent == "media" || e.effect == "Faces" || e.effect == "Text" || e.effect == "Pictures" || e.effect == "Video";
-    };
-    std::erase_if(run.choreography.events, [&](const ChoreographyEvent& e) { return !ofThisSong(e) && e.state == DecisionState::Automatic; });
+    KeepWhatIsOfThisSong(run.choreography);
     PhraseOptions o;
     o.seed = run.plan.seed;
     o.frameMS = r.frameMS;
@@ -1695,19 +1809,8 @@ bool PlayPhrases(GenerationRun& run, GenerationStage S) {
     if (r.variety.has_value()) {
         o.variety = std::clamp(*r.variety, 0.0, 1.0);
     }
-    std::istringstream ids(r.phraseShows);
-    for (std::string id; std::getline(ids, id, ',');) {
-        if (!id.empty()) {
-            id[0] == '-' ? o.without.insert(id.substr(1)) : o.only.insert(id);
-        }
-    }
-    std::vector<PhraseReserve> reserved;
-    for (const ChoreographyEvent& e : run.choreography.events) {
-        if (e.effect == "Faces" || e.effect == "Text") { // a picture goes over what the screen does
-            reserved.push_back({ e.target.substr(0, e.target.find('/')), e.startMS, e.endMS });
-        }
-    }
-    run.phraseShow = ComposeFromPhrases(run.phrases, run.plan, run.analysis, reserved, o);
+    ReadShowList(r.phraseShows, o.only, o.without);
+    run.phraseShow = ComposeFromPhrases(run.phrases, run.plan, run.analysis, ReservedFor(run.choreography), o);
     for (const std::string& n : run.phraseShow.notes) {
         Note(run, S, "phrases", n);
     }
@@ -1956,6 +2059,9 @@ bool ChoreographShow(GenerationRun& run) {
         if (run.choreographyValidation.ErrorCount() > 0) {
             return Fail(run, S, "choreography-invalid", fmt::format("{} errors", run.choreographyValidation.ErrorCount()));
         }
+        if (!run.request.handPath.empty()) {
+            return BuildHouse(run, S);
+        }
         if (!run.request.phrasesPath.empty()) {
             return PlayPhrases(run, S);
         }
@@ -2083,7 +2189,7 @@ bool BuildSequence(GenerationRun& run) {
                 int dropped = 0;
                 EffectManager& manager = earlier.GetEffectManager();
                 for (EffectSpec& e : previous.effects) {
-                    e.authored = !run.request.phrasesPath.empty(); // some of it came from finished shows
+                    e.authored = !run.request.phrasesPath.empty() || !run.request.handPath.empty(); // some of it came from finished shows
                     const RenderableEffect* renderable = manager.GetEffect(e.effect);
                     std::erase_if(e.settings, [&](const std::pair<std::string, std::string>& kv) {
                         const size_t end = kv.first.rfind("E_", 0) == 0 ? kv.first.find('_', 2) : std::string::npos;
@@ -2489,6 +2595,12 @@ void WriteDiagnostics(GenerationRun& run) {
     ok &= WriteText(report / "validation.tsv", validation);
     if (!run.phraseShow.choices.empty()) {
         ok &= WriteText(report / "phrases.txt", PhraseReport(run.phrases, run.phraseShow));
+    }
+    if (!run.handShow.scenes.empty()) {
+        ok &= WriteText(report / "hand.txt", HandReport(run.handShow));
+    }
+    if (run.ear.HasBeats()) {
+        ok &= WriteText(report / "ear.json", ToJson(run.ear));
     }
     ok &= WriteText(report / "summary.json", SummaryJson(run));
     ok &= WriteText(report / "generation-report.txt", GenerationReport(run));

@@ -4,6 +4,8 @@
 #include "composer/MusicAssist.h"
 #include "composer/VisualDirection.h"
 #include "composer/RecipeLibrary.h"
+#include "composer/MusicEar.h"
+#include "composer/ShowHand.h"
 #include "composer/ShowPhrases.h"
 #include "composer/SongVisualPlan.h"
 #include "composer/ComposerTypes.h"
@@ -101,6 +103,14 @@ struct GenerationRequest {
     std::string phrasesPath;
     std::string showMood;    // empty or "auto", "calm", "lively", "harmonic"
     std::string phraseShows; // "d01,d05" only those, "-d03" all but that one; empty: all
+    // The same library read as words (ShowHand.h): the house is built on this song's own bars,
+    // drums and voices with the gestures those shows taught. Wins over `phrasesPath`.
+    std::string handPath;
+    std::string showPace; // with handPath: empty or "auto", "calm", "medium", "lively"
+    // Hears the song with the models of this folder (MusicEar.h); "auto": <showDir>/ai-models.
+    std::string earModels;
+    std::string leadFaces;  // who sings the lead when the ear tells the voices, "A;B"; empty: the largest face
+    std::string choirFaces; // one more of these for each voice of the choir, in this order
     std::optional<bool> useRecipes;           // default: on, or the previous show's
     std::optional<bool> colorEngine;          // default: on, or the previous show's
     std::optional<double> christmasInfluence; // 0-1; default 0.5, or the previous show's
@@ -261,6 +271,8 @@ struct GenerationRun {
     Choreography choreography;
     PhraseLibrary phrases;
     PhraseShow phraseShow;
+    HandShow handShow; // its effects are moved to phraseShow, which is drawn
+    MusicEar ear;
     ValidationReport planValidation;
     ValidationReport choreographyValidation;
 

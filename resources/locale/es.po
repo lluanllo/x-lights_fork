@@ -12585,6 +12585,15 @@ msgstr "%d elecciones tuyas."
 msgid "Someone speaks"
 msgstr "Habla"
 
+msgid "Choir 1"
+msgstr "Coro 1"
+
+msgid "Choir 2"
+msgstr "Coro 2"
+
+msgid "Choir 3"
+msgstr "Coro 3"
+
 msgid "Someone sings"
 msgstr "Canta"
 

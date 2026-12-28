@@ -44,6 +44,11 @@ struct GenerateCommandOptions {
     std::string screensFor;    // "installation" (default) or "preview"
     std::string screens;       // "Name=role;Name=role", roles as in screens.json
     std::string recipesPath;   // a recipes.json; empty: the show's, when it has one
+    std::string handPath;    // a phrases.json read as words: the house is built on this song
+    std::string showPace;    // auto, calm, medium, lively
+    std::string earModels;   // the folder with the models that hear the song; "auto"
+    std::string leadFaces;
+    std::string choirFaces;
     std::string phrasesPath;   // a phrases.json: the show is made of phrases of finished shows
     std::string showMood;      // auto, calm, lively or harmonic
     std::string phraseShows;   // ids separated by ',': only those; "-id" leaves one out
